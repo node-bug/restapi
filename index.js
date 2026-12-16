@@ -1,5 +1,5 @@
 const { log } = require('@nodebug/logger')
-const config = require('@nodebug/config')('restapi')
+const config = require('@nodebug/config').default('restapi')
 const jsonfile = require('jsonfile')
 const rp = require('request-promise-native')
 const jsonwebtoken = require('jsonwebtoken')

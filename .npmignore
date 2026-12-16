@@ -8,3 +8,5 @@ reports
 .npmignore
 .prettierrc
 package-lock.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
