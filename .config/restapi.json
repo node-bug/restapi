@@ -3,9 +3,9 @@
   "testSuite": "UI - Automation",
   "testRun": "Results: UI - Automation",
   "user": {
-    "host": "https://mnv.testrail.com/",
-    "user": "thomas.dsilva.contractor@macmillan.com",
-    "password": "TGGrc8fivHIXstF9IBEQ-PcBWUGffb6JLFPj9bbO1"
+    "host": "https://your-instance.testrail.com/",
+    "user": "you@example.com",
+    "password": "your-api-token"
   },
   "reportPath": "./reports/cucumber_report.json"
 }

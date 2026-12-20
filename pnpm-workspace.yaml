@@ -1,3 +1,7 @@
 allowBuilds:
   '@parcel/watcher': true
   husky: true
+minimumReleaseAgeExclude:
+  - '@nodebug/config@2.2.0'
+  - '@nodebug/logger@1.2.0'
+  - lint-staged@17.7.1

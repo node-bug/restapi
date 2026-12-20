@@ -17,6 +17,10 @@ async function getRequest() {
 
 function RestAPIObject(options) {
   try {
+    if (options.specPath === undefined) {
+      log.error('specPath is required to read the api spec')
+      throw new ReferenceError('specPath is required to read the api spec')
+    }
     const jsonFile = path.resolve(options.specPath)
     if (fs.existsSync(jsonFile)) {
       this.spec = { ...jsonfile.readFileSync(jsonFile) }
@@ -54,6 +58,11 @@ RestAPIObject.prototype.send = async function () {
     log.info('Request returned response.')
   } catch (error) {
     this.parseResponse(error)
+    // Errors carry no statusCode; record a sentinel so callers can detect
+    // failure instead of receiving undefined.
+    if (this.statusCode === undefined) {
+      this.statusCode = 0
+    }
     log.info('Request failed.')
   }
 
@@ -62,13 +71,13 @@ RestAPIObject.prototype.send = async function () {
 }
 
 RestAPIObject.prototype.delete = function (body) {
-  if (body !== undefined) {
-    this.requestBody = { ...body }
-  }
+  // Use the given body for this request only; requestBody keeps the spec
+  // body so later bodyless calls are not affected.
+  const requestBody = body !== undefined ? { ...body } : this.requestBody
   this.request = {
     method: 'DELETE',
     uri: this.resource,
-    body: this.requestBody,
+    body: requestBody,
     resolveWithFullResponse: true,
     json: true,
   }

@@ -1,49 +1,38 @@
 import js from '@eslint/js'
-import prettierRecommended from 'eslint-plugin-prettier/recommended'
+import prettierConfig from 'eslint-config-prettier'
+import globals from 'globals'
 
 export default [
+  {
+    ignores: ['dist/', 'node_modules/', 'coverage/', 'logs/'],
+  },
+
   js.configs.recommended,
-  prettierRecommended,
+
   {
+    files: ['**/*.js'],
     languageOptions: {
-      ecmaVersion: 2022,
+      ecmaVersion: 'latest',
       sourceType: 'commonjs',
-    },
-    rules: {
-      'linebreak-style': ['error', 'unix'],
-      'no-plusplus': ['error', { allowForLoopAfterthoughts: true }],
-      'max-len': [
-        'error',
-        {
-          code: 120,
-          ignoreUrls: true,
-          ignorePattern: '^\\s*(test\\(|//)',
-        },
-      ],
+      globals: { ...globals.node },
     },
   },
+
   {
-    ignores: ['node_modules', 'logs'],
-  },
-  {
-    files: ['**/*.mjs'],
+    files: ['**/*.mjs', '**/*.config.js'],
     languageOptions: {
       sourceType: 'module',
+      globals: { ...globals.node },
     },
   },
+
   {
-    files: ['test/**/*.js'],
+    files: ['tests/**/*.js'],
     languageOptions: {
-      globals: {
-        jest: 'readonly',
-        describe: 'readonly',
-        test: 'readonly',
-        expect: 'readonly',
-        beforeAll: 'readonly',
-        afterAll: 'readonly',
-        beforeEach: 'readonly',
-        afterEach: 'readonly',
-      },
+      sourceType: 'module',
+      globals: { ...globals.node },
     },
   },
+
+  prettierConfig,
 ]

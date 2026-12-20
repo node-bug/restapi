@@ -1,5 +1,49 @@
-logs
-node_modules
-package-lock.json
-yarn.lock
-pnpm-lock.yaml
+# Logs
+logs/
+*.log
+npm-debug.log
+pnpm-debug.log
+yarn-debug.log
+yarn-error.log
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Dependency directories
+node_modules/
+jspm_packages/
+
+# Optional npm cache directory
+.npm
+
+# Husky internals (the hooks themselves are committed)
+.husky/_
+
+# Output directory
+dist
+build
+
+# Coverage directory
+coverage
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Temporary files
+*.tmp
+*.temp

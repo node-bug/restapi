@@ -9,9 +9,9 @@
     "url": "https://github.com/node-bug/restapi/issues"
   },
   "dependencies": {
-    "@nodebug/config": "2.1.4",
-    "@nodebug/logger": "1.1.5",
-    "jsonfile": "^6.0.1",
+    "@nodebug/config": "^2.2.0",
+    "@nodebug/logger": "^1.2.0",
+    "jsonfile": "^6.2.1",
     "jsonwebtoken": "9.0.3",
     "request": "2.88.2",
     "request-promise-native": "^1.0.8",
@@ -34,28 +34,77 @@
   "license": "MPL-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/thomasashwindsilva/restapi.git"
+    "url": "git+https://github.com/node-bug/restapi.git"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./api": {
+      "types": "./api.d.ts",
+      "default": "./api.js"
+    }
+  },
+  "engines": {
+    "node": ">=26"
   },
   "scripts": {
-    "prepare": "husky",
-    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-prettier": "^5.5.7",
+    "globals": "^17.15.0",
     "husky": "^9.1.7",
-    "jest": "^30.5.2",
     "lint-staged": "^17.7.0",
-    "prettier": "^3.10.3"
+    "prettier": "^3.10.3",
+    "vitest": "^5.1.2"
+  },
+  "prettier": {
+    "semi": false,
+    "singleQuote": true,
+    "tabWidth": 2,
+    "trailingComma": "all",
+    "printWidth": 80,
+    "endOfLine": "lf"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
-      "eslint --fix"
+      "eslint --fix",
+      "prettier --write"
     ],
-    "*.{json,yaml,yml,md,sh,groovy}": [
+    "*.{json,yaml,yml,md,sh}": [
       "prettier --write"
     ]
-  }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "contributors": [
+    {
+      "name": "Node Bug",
+      "email": "nodebug@outlook.com"
+    }
+  ],
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "api.js",
+    "api.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "packageManager": "pnpm@12.30.1"
 }

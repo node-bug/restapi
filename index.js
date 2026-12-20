@@ -1,5 +1,8 @@
 const { log } = require('@nodebug/logger')
-const config = require('@nodebug/config').default('restapi')
+// @nodebug/config is an ESM package; under CJS require() it resolves to a
+// namespace object, so the default export must be unwrapped explicitly.
+const { default: getConfig } = require('@nodebug/config')
+const config = getConfig('restapi')
 const jsonfile = require('jsonfile')
 const jsonwebtoken = require('jsonwebtoken')
 const tough = require('tough-cookie')
@@ -18,8 +21,9 @@ async function getRp() {
 
 log.debug(JSON.stringify(config))
 
+// Cookie cache shared across instances, keyed by a stable serialization of
+// the JWT payload so structurally equal payloads reuse the same cookie.
 const cookieMap = new Map()
-const that = {}
 
 function RestObject(fullFileName) {
   const my = {}
@@ -29,51 +33,62 @@ function RestObject(fullFileName) {
   my.cookie = null
   my.response = null
 
+  const api = {}
+
   my.getDomainFromURL = async (url) =>
     url.replace('http://', '').replace('https://', '').split('/')[0]
 
   my.setRequestOptions = async (requestType, url, jwt, body) => {
     log.info(`Constructing request options for request type ${requestType}`)
     my.request.method = requestType
-    my.request.uri = `${url}${my.resource || my.spec.endpoint}`
+    const endpoint = my.resource || my.spec.endpoint || ''
+    my.request.uri = `${url}${endpoint}`
     my.request.jar = await my.cookieJar(jwt, await my.getDomainFromURL(url))
     my.request.json = my.spec.json
     my.request.body = { ...body }
     my.request.resolveWithFullResponse = true
   }
 
-  my.cookieJar = async (payload) => {
-    const cookie = await my.getCookie(payload)
+  my.cookieJar = async (payload, domain) => {
+    // Strip any port so the cookie domain matches the request host;
+    // tough-cookie rejects cookies whose domain does not match the URL host.
+    const host = domain.split(':')[0]
+    const cookie = await my.getCookie(payload, host)
     if (cookie !== null && cookie !== undefined) {
       const rp = await getRp()
       const cookieJar = rp.jar()
-      cookieJar.setCookie(cookie.toString(), `https://${cookie.domain}`)
+      // setCookie is synchronous but can still reject via a rejected promise
+      // in some environments; catch it so it cannot escape as an unhandled
+      // rejection. The request then proceeds without a cookie jar.
+      try {
+        await cookieJar.setCookie(cookie.toString(), `https://${host}`)
+      } catch (err) {
+        log.error(`Failed to set cookie for domain ${host}: ${err.message}`)
+        return null
+      }
       return cookieJar
     }
     log.error('Cookie is null or undefined. Please validate payload.')
     return null
   }
 
-  my.getCookie = async (payload) => {
-    if (cookieMap.has(payload)) {
-      log.debug(
-        `Cookie exists payload ${JSON.stringify(payload)}. Using existing.`,
-      )
-      return cookieMap.get(payload)
+  my.getCookie = async (payload, domain) => {
+    const cacheKey = JSON.stringify(payload)
+    if (cookieMap.has(cacheKey)) {
+      log.debug(`Cookie exists for payload ${cacheKey}. Using existing.`)
+      return cookieMap.get(cacheKey)
     }
     log.debug(
-      `Cookie does not exist for payload ${JSON.stringify(
-        payload,
-      )}. Creating new cookie.`,
+      `Cookie does not exist for payload ${cacheKey}. Creating new cookie.`,
     )
     const cookie = new tough.Cookie({
       key: 'id_token',
-      value: jsonwebtoken.sign(payload, 'secret', {
+      value: jsonwebtoken.sign(payload, config.secret || 'secret', {
         expiresIn: '1d',
       }),
-      domain: 'mldev.cloud', // get back here
+      domain: domain || 'mldev.cloud',
     })
-    cookieMap.set(payload, cookie)
+    cookieMap.set(cacheKey, cookie)
     return cookie
   }
 
@@ -96,71 +111,33 @@ function RestObject(fullFileName) {
     return status
   }
 
-  that.post = async (url, payload, body) => {
+  api.post = async (url, payload, body) => {
     await my.setRequestOptions('POST', url, payload, body)
     await my.send()
     return my.response
   }
 
-  that.put = async (url, payload, body) => {
+  api.put = async (url, payload, body) => {
     await my.setRequestOptions('PUT', url, payload, body)
     await my.send()
     return my.response
   }
 
-  that.delete = async (url, payload, body) => {
+  api.delete = async (url, payload, body) => {
     await my.setRequestOptions('DELETE', url, payload, body)
     await my.send()
     return my.response
   }
 
-  that.getResource = async () => my.spec.endpoint
+  api.getResource = async () => my.spec.endpoint
 
-  that.setResource = async (resource) => {
+  api.setResource = async (resource) => {
     my.resource = resource
   }
 
-  that.delete = async () => my.response
-
-  return that
+  return api
 }
 
 module.exports = {
   RestObject,
 }
-
-// const response = function () {
-//     const statusCode = function () {
-
-//     };
-
-//     const body = function () {
-
-//     };
-
-//     const headers = function () {
-
-//     };
-
-//     const responseTime = function () {
-
-//     };
-// };
-
-// const assertions = function () {
-//     const responseType = function () {
-
-//     };
-
-//     const condition = function () {
-
-//     };
-
-//     const value = function () {
-
-//     };
-// };
-
-// const variables = function () {
-
-// };
