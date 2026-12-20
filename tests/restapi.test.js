@@ -2,7 +2,7 @@
  * Test suite for @nodebug/restapi.
  *
  * Strategy:
- *  - `request-promise-native` is mocked with jest.mock so no real HTTP
+ *  - `request-promise-native` is mocked with vi.mock so no real HTTP
  *    traffic leaves the test process. The mock keeps a `.jar()` factory
  *    (backed by tough-cookie's CookieJar) because index.js calls rp.jar().
  *  - Tests exercise the PUBLIC API only (post/put/delete/getResource/
@@ -13,21 +13,28 @@
  *    suite fails loudly if the bugs are fixed without updating expectations.
  */
 
-jest.mock('request-promise-native', () => {
-  const { CookieJar } = jest.requireActual('tough-cookie')
-  const fn = jest.fn(async () => ({ statusCode: 200, body: {} }))
+import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest'
+import { createRequire } from 'module'
+
+const nodeRequire = createRequire(import.meta.url)
+
+vi.mock('request-promise-native', async () => {
+  const { CookieJar } = await vi.importActual('tough-cookie')
+  const fn = vi.fn(async () => ({ statusCode: 200, body: {} }))
   fn.jar = () => new CookieJar()
-  return fn
+  // vitest requires an object from the factory; `default` is what CJS
+  // `require()` of the mocked module resolves to, `jar` stays a named export.
+  return { default: fn, jar: fn.jar }
 })
 
-const fs = require('fs')
-const os = require('os')
-const path = require('path')
+const fs = nodeRequire('fs')
+const os = nodeRequire('os')
+const path = nodeRequire('path')
 
 const SPEC = { endpoint: '/things', json: true }
 
 let specPath
-let rp // the mocked request-promise-native, re-required per test after resetModules
+let rp // the mocked request-promise-native (default export), re-imported per test
 
 function writeSpec(spec = SPEC) {
   const file = path.join(
@@ -38,15 +45,17 @@ function writeSpec(spec = SPEC) {
   return file
 }
 
-beforeEach(() => {
-  jest.resetModules()
-  // Re-require the mock AFTER resetModules so it is the same instance the
-  // module under test will receive (jest.mock factories re-run per registry).
-  rp = require('request-promise-native')
+beforeEach(async () => {
+  vi.resetModules()
+  // Re-import the mock AFTER resetModules so it is the same instance the
+  // module under test will receive (vi.mock factories re-run per registry).
+  // Both index.js/api.js and this test load request-promise-native via ESM
+  // import(), which vitest intercepts.
+  rp = (await import('request-promise-native')).default
   specPath = writeSpec()
 })
 
-afterAll(() => {
+afterEach(() => {
   try {
     fs.unlinkSync(specPath)
   } catch {
@@ -61,10 +70,10 @@ afterAll(() => {
 describe('RestObject (index.js)', () => {
   let RestObject
 
-  beforeEach(() => {
+  beforeEach(async () => {
     // No resetModules here: the global beforeEach already reset the registry
-    // and re-required the mock; resetting again would orphan that mock.
-    RestObject = require('../index.js').RestObject
+    // and re-imported the mock; resetting again would orphan that mock.
+    RestObject = (await import('../index.js')).RestObject
   })
 
   test('exports a RestObject factory returning an object with the public API', () => {
@@ -149,7 +158,7 @@ describe('RestObject (index.js)', () => {
     // KNOWN BUG: domain is hardcoded to mldev.cloud regardless of the URL
     expect(cookie.domain).toBe('mldev.cloud')
 
-    const jwt = require('jsonwebtoken')
+    const jwt = nodeRequire('jsonwebtoken')
     const decoded = jwt.verify(cookie.value, 'secret') // KNOWN BUG: hardcoded secret
     expect(decoded.sub).toBe('user')
   })
@@ -198,8 +207,8 @@ describe('RestObject (index.js)', () => {
 describe('RestAPIObject (api.js)', () => {
   let RestAPIObject
 
-  beforeEach(() => {
-    RestAPIObject = require('../api.js')
+  beforeEach(async () => {
+    RestAPIObject = (await import('../api.js')).default
   })
 
   test('constructor builds resource URL from server + spec endpoint', () => {

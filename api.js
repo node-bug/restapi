@@ -1,8 +1,19 @@
 const { log } = require('@nodebug/logger')
 const jsonfile = require('jsonfile')
-const request = require('request-promise-native')
 const path = require('path')
 const fs = require('fs')
+
+// Dynamically imported so vitest's vi.mock can intercept it (CJS require is
+// not intercepted by vi.mock for this package).
+let requestModule
+
+async function getRequest() {
+  if (!requestModule) {
+    const mod = await import('request-promise-native')
+    requestModule = mod.default
+  }
+  return requestModule
+}
 
 function RestAPIObject(options) {
   try {
@@ -37,6 +48,7 @@ RestAPIObject.prototype.send = async function () {
   log.debug(`Sending request :\n${JSON.stringify(this.request)}`)
 
   try {
+    const request = await getRequest()
     const response = await request(this.request)
     this.parseResponse(response)
     log.info('Request returned response.')

@@ -1,9 +1,20 @@
 const { log } = require('@nodebug/logger')
 const config = require('@nodebug/config').default('restapi')
 const jsonfile = require('jsonfile')
-const rp = require('request-promise-native')
 const jsonwebtoken = require('jsonwebtoken')
 const tough = require('tough-cookie')
+
+// Dynamically imported so vitest's vi.mock can intercept it (CJS require is
+// not intercepted by vi.mock for this package).
+let rpModule
+
+async function getRp() {
+  if (!rpModule) {
+    const mod = await import('request-promise-native')
+    rpModule = mod.default
+  }
+  return rpModule
+}
 
 log.debug(JSON.stringify(config))
 
@@ -34,6 +45,7 @@ function RestObject(fullFileName) {
   my.cookieJar = async (payload) => {
     const cookie = await my.getCookie(payload)
     if (cookie !== null && cookie !== undefined) {
+      const rp = await getRp()
       const cookieJar = rp.jar()
       cookieJar.setCookie(cookie.toString(), `https://${cookie.domain}`)
       return cookieJar
@@ -70,6 +82,7 @@ function RestObject(fullFileName) {
     log.debug(`Sending request :\n${JSON.stringify(my.request)}`)
 
     try {
+      const rp = await getRp()
       const fullresponse = await rp(my.request)
       my.response = fullresponse.body
       log.info('Request returned response.')
